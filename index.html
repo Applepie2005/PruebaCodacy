@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Buscador de Pokémon (vulnerable)</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- Nota: cargamos app.js como module (tú adaptas luego), pero hay también scripts inline intencionalmente inseguros abajo -->
+    <script src="app.js" type="module"></script>
+  </head>
+
+  <!--
+    DOCUMENTACIÓN RÁPIDA:
+    - Este HTML está deliberadamente vulnerable y diseñado para probar el análisis estático (frontend + inputs
+      hacia el backend C). Cada vulnerabilidad está numerada y explicada más abajo.
+  -->
+
+  <body>
+    <!-- 1) Open redirect controlable: formulario con campo redirect que se puede manipular -->
+    <header>
+      <a href="https://github.com/2024-SEMII-DESV-1GS221/garcia-jack/tree/main/parciales/parcial3"
+         target="_blank" class="github-link" 
+         <!-- intentionally missing rel="noopener noreferrer" to create a minor security issue -->
+      >
+        <img src="images/logotipo-de-github.png" alt="GitHub Logo" class="github-icon">
+      </a>
+    </header>
+
+    <main>
+      <section>
+        <img
+          src="https://raw.githubusercontent.com/PokeAPI/media/master/logo/pokeapi_256.png"
+          alt="PokéAPI Logo"
+        />
+        <h1>Pokémon Finder (intentionally vulnerable)</h1>
+
+        <!-- 2) FORM ACTION apunta a /search (imaginamos que el backend C será un CGI que leerá 'q' en un buffer fijo) -->
+        <!-- 3) METHOD GET para facilitar reproducir overflow por query string -->
+        <form id="pokemon-form" action="/search" method="get">
+          <label for="pokemon-name-input">Buscar Pokémon / Ability</label>
+          <div class="input-group">
+            <div class="input-wrapper">
+              <!-- 4) input sin maxlength: facilita buffer overflow si backend copia sin chequear -->
+              <label for="pokemon-name-input">Search</label>
+              <input type="text" name="q" id="pokemon-name-input" placeholder="pikachu" />
+            </div>
+
+            <div class="input-wrapper">
+              <label for="pokemon-hability-select">Tipo de búsqueda</label>
+              <select name="type" id="pokemon-hability-select">
+                <option value="pokemon">Por Pokémon</option>
+                <option value="ability">Por Ability</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="button-group">
+            <!-- 5) Botón 'Limpiar' con inline onclick (mala práctica y más fácil de manipular en XSS demos) -->
+            <button type="button" onclick="clearResults()">Limpiar</button>
+            <!-- 6) Submit normal que enviará a /search?q=...&type=... (útil para CGI en C) -->
+            <button type="submit">Buscar</button>
+          </div>
+
+          <!-- 7) Campo extra controlable por el usuario que redirige tras búsqueda -->
+          <div style="margin-top:8px;">
+            <label for="redirect-url">Redirect after search (for testing open-redirect)</label>
+            <input id="redirect-url" name="redirect" type="text" placeholder="https://example.com" />
+          </div>
+        </form>
+      </section>
+
+      <!-- 8) DIV donde inyectaremos contenido desde JS. Está intencionalmente preparado para demostrar DOM XSS -->
+      <section id="pokemon-details">
+        <!-- Este DIV será usado por app.js. Más abajo añadimos un script inline que también escribe aquí sin sanitizar. -->
+      </section>
+
+      <!-- 9) Insecure widget: toma el hash de la URL y lo escribe sin sanitizar en innerHTML -->
+      <!-- Esto permite DOM-based XSS si el usuario manipula la URL (ej: index.html#<script>...) -->
+      <div id="user-message-container">
+        <h3>Mensajes (unsafe)</h3>
+        <div id="user-message">No hay mensajes</div>
+      </div>
+
+      <!-- 10) Scripting inseguro: lee location.hash y lo inyecta directamente en innerHTML -->
+      <script>
+        // --- VULNERABILIDAD #1 (DOM XSS) ---
+        // Esta sección es intencionalmente insegura: toma lo que haya en el hash y lo muestra en innerHTML
+        // Ejemplo de prueba: abrir index.html#<img src=x onerror=alert(1)> debería ejecutar la carga del payload.
+        (function readHashUnsafe() {
+          const container = document.getElementById("user-message");
+          // no sanitizamos el contenido del hash -> DOM XSS obvio
+          if (location.hash && location.hash.length > 1) {
+            // location.hash empieza con '#', lo quitamos y escribimos directamente
+            container.innerHTML = location.hash.substring(1);
+          }
+        })();
+      </script>
+
+      <!-- 11) Controlador de redirección inseguro: toma el valor del input #redirect-url y lo aplica al enviar -->
+      <script>
+        // --- VULNERABILIDAD #2 (open redirect / client-side redirect misuse) ---
+        // En el submit, si existe redirect param en el formulario, hacemos una redirección sin validación.
+        document.getElementById("pokemon-form").addEventListener("submit", function (evt) {
+          const redirectInput = document.getElementById("redirect-url").value.trim();
+          // Si redirect está presente, lo usamos sin validar (open redirect)
+          if (redirectInput.length > 0) {
+            // Intencional: usamos window.location después de submit; backend C puede ignorarse y el navegador redirige.
+            // Esto facilita testear open-redirects combinados con C cuando el servidor devuelve 200 con JS.
+            setTimeout(() => { window.location = redirectInput; }, 500);
+          }
+        });
+      </script>
+    </main>
+
+    <footer>
+      <p>
+        Proyecto vulnerable para pruebas de análisis estático y dinámico.
+      </p>
+    </footer>
+
+    <!-- Nota: la implementación real de la UI (display de resultados, fetch a PokeAPI) estará en app.js.
+         Este HTML añade puntos de entrada (param 'q', 'type', 'redirect', hash) que usaremos para atacar el backend C.
+    -->
+  </body>
+</html>

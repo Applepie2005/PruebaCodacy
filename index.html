@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Buscador de Pokémon</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" type="module"></script>
+  </head>
+
+  <body>
+    <!-- Corrección: Añadido rel="noopener noreferrer" para seguridad -->
+    <header>
+      <a href="https://github.com/2024-SEMII-DESV-1GS221/garcia-jack/tree/main/parciales/parcial3"
+         target="_blank" class="github-link" 
+         rel="noopener noreferrer">
+        <img src="images/logotipo-de-github.png" alt="GitHub Logo" class="github-icon">
+      </a>
+    </header>
+
+    <main>
+      <section>
+        <img
+          src="https://raw.githubusercontent.com/PokeAPI/media/master/logo/pokeapi_256.png"
+          alt="PokéAPI Logo"
+        />
+        <h1>Pokémon Finder</h1>
+
+        <!-- Corrección: Añadido maxlength y validación -->
+        <form id="pokemon-form" action="/search" method="get">
+          <label for="pokemon-name-input">Buscar Pokémon / Ability</label>
+          <div class="input-group">
+            <div class="input-wrapper">
+              <label for="pokemon-name-input">Search</label>
+              <!-- Corrección: Añadido maxlength para prevenir buffer overflow -->
+              <input 
+                type="text" 
+                name="q" 
+                id="pokemon-name-input" 
+                placeholder="pikachu" 
+                maxlength="100"
+                pattern="[a-zA-Z0-9\- ]+"
+                title="Solo se permiten letras, números, espacios y guiones"
+                required />
+            </div>
+
+            <div class="input-wrapper">
+              <label for="pokemon-hability-select">Tipo de búsqueda</label>
+              <select name="type" id="pokemon-hability-select">
+                <option value="pokemon">Por Pokémon</option>
+                <option value="ability">Por Ability</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="button-group">
+            <!-- Corrección: Eliminado onclick inline -->
+            <button type="button" id="clear-btn">Limpiar</button>
+            <button type="submit">Buscar</button>
+          </div>
+
+          <!-- Corrección: Eliminado campo de redirección inseguro -->
+        </form>
+      </section>
+
+      <section id="pokemon-details">
+        <!-- Contenido seguro generado por app.js -->
+      </section>
+
+      <!-- Corrección: Mensajes seguros -->
+      <div id="user-message-container">
+        <h3>Mensajes</h3>
+        <div id="user-message">No hay mensajes</div>
+      </div>
+
+      <!-- Corrección: Script seguro para manejar hash -->
+      <script>
+        // Función segura para sanitizar contenido
+        function sanitizeHTML(str) {
+          const div = document.createElement('div');
+          div.textContent = str;
+          return div.innerHTML;
+        }
+
+        // Manejo seguro del hash
+        (function readHashSafe() {
+          const container = document.getElementById("user-message");
+          if (location.hash && location.hash.length > 1) {
+            // Sanitizamos el contenido antes de mostrarlo
+            const safeContent = sanitizeHTML(location.hash.substring(1));
+            container.innerHTML = safeContent;
+          }
+        })();
+      </script>
+
+      <!-- Corrección: Eliminado el manejador de redirección inseguro -->
+    </main>
+
+    <footer>
+      <p>
+        Proyecto seguro para búsqueda de Pokémon.
+      </p>
+    </footer>
+  </body>
+</html>
